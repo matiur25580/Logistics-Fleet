@@ -12,7 +12,7 @@ beforeAll((done) => {
     done();
   });
 });
-afterAll((done) => io.close(done));
+afterAll((done) => { io.close(() => done()); });
 
 function setAuthenticatedDatabaseUser(user) {
   jwt.verify.mockReturnValue({ id: 'user-1', role: 'Admin' });
