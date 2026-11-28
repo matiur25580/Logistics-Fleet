@@ -20,7 +20,8 @@ function setAuthenticatedDatabaseUser(user) {
 }
 
 describe('logistics API authorization integration', () => {
-  afterEach(() => jest.clearAllMocks());
+  beforeEach(() => { process.env.JWT_SECRET = 'test-secret'; });
+  afterEach(() => { jest.clearAllMocks(); delete process.env.JWT_SECRET; });
 
   test('rejects anonymous access to fleet business APIs', async () => {
     const response = await fetch(baseUrl + '/api/fleet/all');
