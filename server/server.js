@@ -14,7 +14,7 @@ const User = require('./models/User');
 const Vehicle = require('./models/Vehicle');
 const auditNotify = require('./utils/auditNotify');
 const { authenticate } = require('./middleware/auth');
-const { canViewFleetLocation } = require('./utils/fleetLocationPolicy');
+const { canViewFleetLocation, isValidDriverLocation } = require('./utils/fleetLocationPolicy');
 const { isStrongPassword } = require('./utils/passwordPolicy');
 const { createOriginValidator, parseAllowedOrigins } = require('./utils/corsPolicy');
 
@@ -109,11 +109,9 @@ io.on('connection', (socket) => {
 
   socket.on('update-location', async (data) => {
     try {
-      if (socket.user.role !== 'Driver' || !data ||
-          !Number.isFinite(Number(data.lat)) || !Number.isFinite(Number(data.lng))) return;
+      if (!isValidDriverLocation(socket.user, data)) return;
       const lat = Number(data.lat);
       const lng = Number(data.lng);
-      if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return;
 
       const vehicle = await Vehicle.findOne({ driver: socket.user._id });
       if (!vehicle) return;
