@@ -4,7 +4,7 @@ const User = require('../models/User');
 // Resolves the authenticated user from the Bearer token before protected logistics routes run.
 async function authenticate(req, res, next) {
   const header = req.headers.authorization || '';
-  const match = header.match(/^Bearer\\s+(.+)$/i);
+  const match = header.match(/^Bearer\s+(.+)$/i);
   if (!match) return res.status(401).json({ message: 'Authentication required' });
   if (!process.env.JWT_SECRET) return res.status(503).json({ message: 'Authentication is not configured' });
 
