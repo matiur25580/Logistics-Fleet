@@ -1,4 +1,4 @@
-const jwt = require('jsonwebtoken');
+const { verifyAccessToken } = require('../utils/accessToken');
 const User = require('../models/User');
 
 // Resolves the authenticated user from the Bearer token before protected logistics routes run.
@@ -9,7 +9,7 @@ async function authenticate(req, res, next) {
   if (!process.env.JWT_SECRET) return res.status(503).json({ message: 'Authentication is not configured' });
 
   try {
-    const payload = jwt.verify(match[1], process.env.JWT_SECRET);
+    const payload = verifyAccessToken(match[1], process.env.JWT_SECRET);
     if (!payload || !payload.id) return res.status(401).json({ message: 'Invalid session' });
     const user = await User.findById(payload.id).select('_id email role fullName');
     if (!user) return res.status(401).json({ message: 'Account is no longer available' });

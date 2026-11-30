@@ -9,7 +9,7 @@ const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const http = require('http');
 const { Server } = require('socket.io');
-const jwt = require('jsonwebtoken');
+const { verifyAccessToken } = require('./utils/accessToken');
 const User = require('./models/User');
 const Vehicle = require('./models/Vehicle');
 const auditNotify = require('./utils/auditNotify');
@@ -84,7 +84,7 @@ io.use(async (socket, next) => {
   try {
     const token = socket.handshake.auth && socket.handshake.auth.token;
     if (!token || !process.env.JWT_SECRET) return next(new Error('Authentication required'));
-    const payload = jwt.verify(token, process.env.JWT_SECRET);
+    const payload = verifyAccessToken(token, process.env.JWT_SECRET);
     if (!payload || !payload.id) return next(new Error('Invalid session'));
     const user = await User.findById(payload.id).select('_id role');
     if (!user) return next(new Error('Invalid session'));

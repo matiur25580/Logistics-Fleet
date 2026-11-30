@@ -36,6 +36,7 @@ describe('logistics API authorization integration', () => {
       body: JSON.stringify({ role: 'Admin', vehicleNumber: 'SPOOF-1' }),
     });
     expect(response.status).toBe(403);
+    expect(jwt.verify).toHaveBeenCalledWith('test-token', 'test-secret', { algorithms: ['HS256'] });
   });
 
   test('rejects cross-role audit deletion even when request attempts role elevation', async () => {
