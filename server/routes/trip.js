@@ -6,6 +6,7 @@ const User=require('../models/User');
 const {authorize}=require('../middleware/auth');
 const {canTransitionTripStatus}=require('../utils/tripPolicy');
 const {buildTripCreatePayload}=require('../utils/tripCreatePolicy');
+const {createScheduledTrip}=require('../utils/tripScheduling');
 const {getVehicleStatusTransition}=require('../utils/tripVehicleStatus');
 const r=express.Router();
 
@@ -13,31 +14,11 @@ r.post('/create',authorize('Admin','FleetManager'),async(req,res)=>{
   try {
     const payload=buildTripCreatePayload(req.body||{});
     if(!payload)return res.status(400).json({message:'Provide valid vehicle, driver, route and optional trip dates.'});
-    const [vehicle,driver]=await Promise.all([
-      Vehicle.findById(payload.vehicle).select('_id status driver'),
-      User.findOne({_id:payload.driver,role:'Driver'}).select('_id')
-    ]);
-    if(!vehicle)return res.status(404).json({message:'Vehicle not found'});
-    if(!driver)return res.status(400).json({message:'Assigned account must be a Driver'});
-    if(['Maintenance','OnTrip'].includes(vehicle.status))return res.status(409).json({message:'Vehicle is not available for a new trip'});
-    if(vehicle.driver&&String(vehicle.driver)!==String(payload.driver))return res.status(409).json({message:'Driver does not match the vehicle assignment'});
-    const conflictFilter={
-      status:{$in:['Scheduled','OnGoing']},
-      $or:[{vehicle:payload.vehicle},{driver:payload.driver}]
-    };
-    if(payload.startDate&&payload.endDate){
-      conflictFilter.$and=[{$or:[
-        {startDate:{$lt:payload.endDate},endDate:{$gt:payload.startDate}},
-        {startDate:{$exists:false}},
-        {endDate:{$exists:false}}
-      ]}];
-    }
-    const conflict=await Trip.exists(conflictFilter);
-    if(conflict)return res.status(409).json({message:'Vehicle or driver already has a conflicting scheduled or ongoing trip'});
-    const t=await Trip.create(payload);
+    const t=await createScheduledTrip({mongoose,Trip,Vehicle,User,payload});
     return res.status(201).json({message:'Trip created successfully',success:true,t});
   } catch(e) {
-    return res.status(400).json({message:'Invalid trip details'});
+    const status=e.statusCode||500;
+    return res.status(status).json({message:status===500?'Unable to create trip':e.message});
   }
 });
 r.get('/all',authorize('Admin','FleetManager','Driver'),async(req,res)=>{

@@ -6,7 +6,8 @@ const userSchema = new mongoose.Schema({
   role:{type:String,enum:['Admin','FleetManager','WarehouseManager','Driver','Client','Accountant'],required:true},
   contactNumber:String,
   dob:String,
-  uniqueId:{type:String,unique:true}
+  uniqueId:{type:String,unique:true},
+  tripScheduleVersion:{type:Number,default:0,min:0}
 },{timestamps:true});
 userSchema.index({email:1,role:1},{unique:true});
 module.exports = mongoose.model('User',userSchema);
