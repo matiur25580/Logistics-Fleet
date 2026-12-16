@@ -36,9 +36,13 @@ r.put('/status/:id',authorize('Admin','FleetManager','Driver'),async(req,res)=>{
 });
 r.delete('/:id',authorize('Admin','FleetManager'),async(req,res)=>{
   try {
-    const t=await Trip.findByIdAndDelete(req.params.id);
-    if(!t)return res.status(404).json({message:'Trip not found'});
-    return res.json({message:'Trip deleted successfully',success:true});
+    if(!require('mongoose').isValidObjectId(req.params.id))return res.status(400).json({message:'Invalid trip id'});
+    // Only terminal trips may be deleted; the status predicate makes the guard atomic.
+    const t=await Trip.findOneAndDelete({_id:req.params.id,status:{$in:['Delivered','Cancelled']}});
+    if(t)return res.json({message:'Trip deleted successfully',success:true});
+    const existing=await Trip.findById(req.params.id).select('status');
+    if(!existing)return res.status(404).json({message:'Trip not found'});
+    return res.status(409).json({message:'Scheduled or ongoing trips cannot be deleted'});
   } catch(e) {
     return res.status(500).json({message:'Unable to delete trip'});
   }

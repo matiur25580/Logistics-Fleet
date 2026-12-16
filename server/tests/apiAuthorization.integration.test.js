@@ -1,8 +1,10 @@
 jest.mock('jsonwebtoken', () => ({ verify: jest.fn() }));
 jest.mock('../models/User', () => ({ findById: jest.fn() }));
+jest.mock('../models/Trip', () => ({ findOneAndDelete: jest.fn(), findById: jest.fn() }));
 
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const Trip = require('../models/Trip');
 const { server, io } = require('../server');
 
 let baseUrl;
@@ -37,6 +39,42 @@ describe('logistics API authorization integration', () => {
     });
     expect(response.status).toBe(403);
     expect(jwt.verify).toHaveBeenCalledWith('test-token', 'test-secret', { algorithms: ['HS256'] });
+  });
+
+
+  test('prevents deletion of an ongoing trip', async () => {
+    setAuthenticatedDatabaseUser({ _id: 'user-1', email: 'manager@example.test', role: 'Admin' });
+    Trip.findOneAndDelete.mockResolvedValue(null);
+    Trip.findById.mockReturnValue({ select: jest.fn().mockResolvedValue({ status: 'OnGoing' }) });
+    const response = await fetch(baseUrl + '/api/trip/507f1f77bcf86cd799439011', {
+      method: 'DELETE',
+      headers: { Authorization: 'Bearer test-token' },
+    });
+    expect(response.status).toBe(409);
+    expect(Trip.findOneAndDelete).toHaveBeenCalledWith({
+      _id: '507f1f77bcf86cd799439011',
+      status: { $in: ['Delivered', 'Cancelled'] },
+    });
+  });
+
+  test('allows deletion of a terminal trip only', async () => {
+    setAuthenticatedDatabaseUser({ _id: 'user-1', email: 'manager@example.test', role: 'Admin' });
+    Trip.findOneAndDelete.mockResolvedValue({ _id: '507f1f77bcf86cd799439011', status: 'Delivered' });
+    const response = await fetch(baseUrl + '/api/trip/507f1f77bcf86cd799439011', {
+      method: 'DELETE',
+      headers: { Authorization: 'Bearer test-token' },
+    });
+    expect(response.status).toBe(200);
+  });
+
+  test('rejects malformed trip ids before database access', async () => {
+    setAuthenticatedDatabaseUser({ _id: 'user-1', email: 'manager@example.test', role: 'Admin' });
+    const response = await fetch(baseUrl + '/api/trip/not-an-id', {
+      method: 'DELETE',
+      headers: { Authorization: 'Bearer test-token' },
+    });
+    expect(response.status).toBe(400);
+    expect(Trip.findOneAndDelete).not.toHaveBeenCalled();
   });
 
   test('does not expose the removed audit deletion endpoint to any role', async () => {
