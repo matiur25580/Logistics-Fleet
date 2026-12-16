@@ -1,4 +1,4 @@
-const OBJECT_ID = /^[a-f\\d]{24}$/i;
+const OBJECT_ID = /^[a-f0-9]{24}$/i;
 
 function normalizeFuelLogInput(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
