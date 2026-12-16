@@ -139,6 +139,7 @@ The repository contains a working application and CI checks. External email deli
 - Track total and used capacity.
 - Update stock usage with validation that prevents negative stock or capacity overrun.
 - Warehouse managers are scoped to their assigned warehouse records.
+- Warehouse schema validation trims and bounds names/locations, rejects non-finite or negative capacity values, and prevents used capacity from exceeding total capacity; manager/creation-time lookup is indexed.
 
 ### Finance and reporting
 - Maintain invoice amounts and payment states (Paid, Unpaid, Partial).
