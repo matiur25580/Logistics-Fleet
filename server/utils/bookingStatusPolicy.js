@@ -13,4 +13,22 @@ function canTransitionBookingStatus(currentStatus, nextStatus) {
     BOOKING_STATUS_TRANSITIONS[currentStatus].includes(nextStatus);
 }
 
-module.exports = { BOOKING_STATUS_TRANSITIONS, canTransitionBookingStatus };
+function buildBookingStatusUpdateFilter(bookingId, currentStatus) {
+  const filter = { _id: bookingId };
+  if (currentStatus === 'Pending') {
+    filter.$or = [
+      { status: 'Pending' },
+      { status: { $exists: false } },
+      { status: null },
+    ];
+  } else {
+    filter.status = currentStatus;
+  }
+  return filter;
+}
+
+module.exports = {
+  BOOKING_STATUS_TRANSITIONS,
+  canTransitionBookingStatus,
+  buildBookingStatusUpdateFilter,
+};
