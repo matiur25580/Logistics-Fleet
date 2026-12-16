@@ -53,5 +53,28 @@ r.put('/status/:id',authorize('Admin','FleetManager','Driver'),async(req,res)=>{
     }
     return res.json({message:'Booking status updated successfully',success:true,booking:b});
   }catch(e){return res.status(500).json({message:'Unable to update booking status'});}});
-r.put('/billing/:id',authorize('Admin','Accountant'),async(req,res)=>{try{const u={};if(req.body.amount!==undefined&&req.body.amount!==''){const amount=parseNonNegativeAmount(req.body.amount);if(amount===null)return res.status(400).json({message:'Amount must be a non-negative number'});u.amount=amount;}if(req.body.paymentStatus!==undefined){if(!isPaymentStatus(req.body.paymentStatus))return res.status(400).json({message:'Invalid payment status'});u.paymentStatus=req.body.paymentStatus;}if(!Object.keys(u).length)return res.status(400).json({message:'Provide an amount or payment status to update'});const b=await Booking.findByIdAndUpdate(req.params.id,u,{new:true,runValidators:true});if(!b)return res.status(404).json({message:'Booking not found'});res.json({message:'Billing updated',success:true,booking:b})}catch(e){res.status(500).json({message:e.message})}});
+r.put('/billing/:id',authorize('Admin','Accountant'),async(req,res)=>{try{
+  if(!mongoose.isValidObjectId(req.params.id))return res.status(400).json({message:'Invalid booking identifier'});
+  if(!req.body||typeof req.body!=='object'||Array.isArray(req.body))return res.status(400).json({message:'Provide a valid billing update'});
+  const allowed=new Set(['amount','paymentStatus']);
+  if(Object.keys(req.body).some(key=>!allowed.has(key)))return res.status(400).json({message:'Billing update contains unsupported fields'});
+  const update={};
+  if(Object.prototype.hasOwnProperty.call(req.body,'amount')){
+    const amount=parseNonNegativeAmount(req.body.amount);
+    if(amount===null)return res.status(400).json({message:'Amount must be a non-negative finite number'});
+    update.amount=amount;
+  }
+  if(Object.prototype.hasOwnProperty.call(req.body,'paymentStatus')){
+    if(!isPaymentStatus(req.body.paymentStatus))return res.status(400).json({message:'Invalid payment status'});
+    update.paymentStatus=req.body.paymentStatus;
+  }
+  if(!Object.keys(update).length)return res.status(400).json({message:'Provide an amount or payment status to update'});
+  const current=await Booking.findById(req.params.id);
+  if(!current)return res.status(404).json({message:'Booking not found'});
+  const {buildBillingUpdateFilter}=require('../utils/bookingBillingPolicy');
+  const filter=buildBillingUpdateFilter(current._id,current,update);
+  const booking=await Booking.findOneAndUpdate(filter,{$set:update},{new:true,runValidators:true});
+  if(!booking)return res.status(409).json({message:'Billing information changed by another request. Refresh and retry.'});
+  return res.json({message:'Billing updated',success:true,booking});
+}catch(e){return res.status(500).json({message:'Unable to update billing information'});}});
 module.exports=r;
