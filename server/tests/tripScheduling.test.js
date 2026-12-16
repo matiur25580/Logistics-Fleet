@@ -42,6 +42,7 @@ describe('trip scheduling reservations',()=>{
 
     expect(created).toEqual({_id:'trip-1',status:'Scheduled'});
     expect(models.session.withTransaction).toHaveBeenCalledTimes(1);
+    expect(models.User.findOne).toHaveBeenCalledWith({_id:payload.driver,role:'Driver'});
     expect(models.Vehicle.updateOne).toHaveBeenCalledWith(
       expect.objectContaining({_id:payload.vehicle,status:{$in:['Active','Idle']}}),
       {$inc:{tripScheduleVersion:1}},
