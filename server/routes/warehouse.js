@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const Warehouse = require('../models/Warehouse');
 const User = require('../models/User');
 const { authorize } = require('../middleware/auth');
+const { buildWarehouseStockUpdateFilter } = require('../utils/warehouseStockPolicy');
 
 const router = express.Router();
 
@@ -70,10 +71,11 @@ router.put('/stock/:id', authorize('Admin', 'WarehouseManager'), async (req, res
     return res.status(400).json({ message: 'Stock must be a non-negative number.' });
   }
 
+  const scope = managerScope(req.user);
   try {
     const warehouse = await Warehouse.findOne({
       _id: req.params.id,
-      ...managerScope(req.user),
+      ...scope,
     });
     if (!warehouse) return res.status(404).json({ message: 'Warehouse not found.' });
     if (usedCapacity > warehouse.totalCapacity) {
@@ -82,9 +84,26 @@ router.put('/stock/:id', authorize('Admin', 'WarehouseManager'), async (req, res
       });
     }
 
-    warehouse.usedCapacity = usedCapacity;
-    await warehouse.save();
-    return res.json({ message: 'Stock updated successfully', success: true });
+    // Compare-and-set prevents a stale read from overwriting a concurrent stock update.
+    const updated = await Warehouse.findOneAndUpdate(
+      buildWarehouseStockUpdateFilter({
+        warehouseId: warehouse._id,
+        scope,
+        currentUsedCapacity: warehouse.usedCapacity,
+        nextUsedCapacity: usedCapacity,
+      }),
+      { $set: { usedCapacity } },
+      { new: true, runValidators: true },
+    );
+    if (!updated) {
+      const stillExists = await Warehouse.exists({ _id: req.params.id, ...scope });
+      if (!stillExists) return res.status(404).json({ message: 'Warehouse not found.' });
+      return res.status(409).json({
+        message: 'Warehouse stock changed concurrently or capacity was updated. Refresh and retry.',
+      });
+    }
+
+    return res.json({ message: 'Stock updated successfully', success: true, warehouse: updated });
   } catch (error) {
     console.error('Warehouse stock update failed:', error.message);
     return res.status(500).json({ message: 'Unable to update warehouse stock.' });
