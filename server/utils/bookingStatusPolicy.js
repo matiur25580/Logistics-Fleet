@@ -1,7 +1,7 @@
 const BOOKING_STATUS_TRANSITIONS = {
   Pending: ['Approved', 'Rejected', 'Cancelled'],
   Approved: ['Confirmed', 'Rejected', 'Cancelled'],
-  Confirmed: ['OnGoing', 'Cancelled'],
+  Confirmed: ['OnGoing', 'Delivered', 'Cancelled'],
   OnGoing: ['Delivered', 'Cancelled'],
   Delivered: [],
   Rejected: [],
