@@ -4,7 +4,8 @@ const Vehicle=require('../models/Vehicle');
 const Trip=require('../models/Trip');
 const User=require('../models/User');
 const {authorize}=require('../middleware/auth');
-const {buildVehicleCreatePayload,canSetVehicleStatus}=require('../utils/vehiclePolicy');
+const {buildVehicleCreatePayload}=require('../utils/vehiclePolicy');
+const {updateVehicleStatusSafely}=require('../utils/vehicleStatusUpdate');
 const r=express.Router();
 
 r.post('/add',authorize('Admin','FleetManager'),async(req,res)=>{
@@ -30,12 +31,18 @@ r.get('/all',authorize('Admin','FleetManager','Driver'),async(req,res)=>{
 
 r.put('/status/:id',authorize('Admin','FleetManager'),async(req,res)=>{
   try{
-    const hasActiveTrip=Boolean(await Trip.exists({vehicle:req.params.id,status:'OnGoing'}));
-    if(!canSetVehicleStatus(req.body?.status,hasActiveTrip))return res.status(409).json({message:'Vehicle status must match its active trip state'});
-    const v=await Vehicle.findByIdAndUpdate(req.params.id,{status:req.body.status},{new:true,runValidators:true});
-    if(!v)return res.status(404).json({message:'Vehicle not found'});
+    const v=await updateVehicleStatusSafely({
+      mongoose,
+      Trip,
+      Vehicle,
+      vehicleId:req.params.id,
+      status:req.body?.status
+    });
     return res.json({message:'Status updated successfully',success:true,v});
-  }catch(e){return res.status(400).json({message:'Invalid vehicle status update'});}
+  }catch(e){
+    const status=e.statusCode||500;
+    return res.status(status).json({message:status===500?'Unable to update vehicle status':e.message});
+  }
 });
 
 r.delete('/:id',authorize('Admin','FleetManager'),async(req,res)=>{
