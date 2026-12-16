@@ -26,20 +26,21 @@ const warehouseSchema=new mongoose.Schema({
     type:Number,
     default:0,
     min:0,
-    validate:{
-      validator:Number.isFinite,
-      message:'Used capacity must be a finite number.',
-    },
+    validate:[
+      {
+        validator:Number.isFinite,
+        message:'Used capacity must be a finite number.',
+      },
+      {
+        validator:function(value){
+          return !Number.isFinite(this.totalCapacity)||value<=this.totalCapacity;
+        },
+        message:'Used capacity cannot exceed total capacity.',
+      },
+    ],
   },
   manager:{type:mongoose.Schema.Types.ObjectId,ref:'User'},
 },{timestamps:true});
-
-warehouseSchema.pre('validate',function validateCapacity(next){
-  if(Number.isFinite(this.totalCapacity)&&Number.isFinite(this.usedCapacity)&&this.usedCapacity>this.totalCapacity){
-    this.invalidate('usedCapacity','Used capacity cannot exceed total capacity.');
-  }
-  next();
-});
 
 warehouseSchema.index({manager:1,createdAt:-1});
 
