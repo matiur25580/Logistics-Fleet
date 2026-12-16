@@ -1,10 +1,12 @@
 const express=require('express');
+const mongoose=require('mongoose');
 const Trip=require('../models/Trip');
 const Vehicle=require('../models/Vehicle');
 const User=require('../models/User');
 const {authorize}=require('../middleware/auth');
 const {canTransitionTripStatus}=require('../utils/tripPolicy');
 const {buildTripCreatePayload}=require('../utils/tripCreatePolicy');
+const {getVehicleStatusTransition}=require('../utils/tripVehicleStatus');
 const r=express.Router();
 
 r.post('/create',authorize('Admin','FleetManager'),async(req,res)=>{
@@ -44,19 +46,38 @@ r.get('/all',authorize('Admin','FleetManager','Driver'),async(req,res)=>{
   return res.json(t);
 });
 r.put('/status/:id',authorize('Admin','FleetManager','Driver'),async(req,res)=>{
+  let session;
   try {
-    const t=await Trip.findById(req.params.id);
-    if(!t)return res.status(404).json({message:'Trip not found'});
-    if(req.user.role==='Driver'&&String(t.driver)!==String(req.user._id))return res.status(403).json({message:'You can only update your assigned trips'});
-    if(!['Scheduled','OnGoing','Delivered','Cancelled'].includes(req.body.status))return res.status(400).json({message:'Invalid trip status'});
-    if(!canTransitionTripStatus(t.status,req.body.status))return res.status(409).json({message:'Trip status transition is not allowed'});
-    const filter={_id:t._id,status:t.status};
-    if(req.user.role==='Driver')filter.driver=req.user._id;
-    const updated=await Trip.findOneAndUpdate(filter,{$set:{status:req.body.status}},{new:true,runValidators:true});
-    if(!updated)return res.status(409).json({message:'Trip was changed by another request. Refresh and try again.'});
-    return res.json({message:'Trip status updated successfully',success:true,t:updated});
+    if(!mongoose.isValidObjectId(req.params.id))return res.status(400).json({message:'Invalid trip id'});
+    if(!['Scheduled','OnGoing','Delivered','Cancelled'].includes(req.body?.status))return res.status(400).json({message:'Invalid trip status'});
+    session=await mongoose.startSession();
+    let updated;
+    await session.withTransaction(async()=>{
+      const current=await Trip.findById(req.params.id).session(session);
+      if(!current)throw Object.assign(new Error('Trip not found'),{statusCode:404});
+      if(req.user.role==='Driver'&&String(current.driver)!==String(req.user._id))throw Object.assign(new Error('You can only update your assigned trips'),{statusCode:403});
+      if(!canTransitionTripStatus(current.status,req.body.status))throw Object.assign(new Error('Trip status transition is not allowed'),{statusCode:409});
+      const filter={_id:current._id,status:current.status};
+      if(req.user.role==='Driver')filter.driver=req.user._id;
+      updated=await Trip.findOneAndUpdate(filter,{$set:{status:req.body.status}},{new:true,runValidators:true,session});
+      if(!updated)throw Object.assign(new Error('Trip was changed by another request. Refresh and try again.'),{statusCode:409});
+
+      const vehicleTransition=getVehicleStatusTransition(current.status,req.body.status);
+      if(vehicleTransition){
+        const vehicleResult=await Vehicle.updateOne(
+          {_id:current.vehicle,status:{$in:vehicleTransition.from}},
+          {$set:{status:vehicleTransition.to}},
+          {session,runValidators:true}
+        );
+        if(vehicleResult.matchedCount!==1)throw Object.assign(new Error('Vehicle state no longer permits this trip transition. Refresh and reconcile the fleet status.'),{statusCode:409});
+      }
+    });
+    return res.json({message:'Trip and vehicle status updated successfully',success:true,t:updated});
   } catch(e) {
-    return res.status(500).json({message:'Unable to update trip status'});
+    const status=e.statusCode||500;
+    return res.status(status).json({message:status===500?'Unable to update trip status':e.message});
+  } finally {
+    if(session)await session.endSession();
   }
 });
 r.delete('/:id',authorize('Admin','FleetManager'),async(req,res)=>{
