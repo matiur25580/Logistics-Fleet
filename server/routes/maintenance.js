@@ -66,5 +66,10 @@ r.put('/service/:vehicleId',authorize('Admin','FleetManager'),async (req,res)=>{
     return res.status(400).json({message:'Invalid service schedule update'});
   }
 });
-r.get('/due',authorize('Admin','FleetManager'),async (req,res)=>{const soon=new Date(Date.now()+7*864e5);res.json(await Vehicle.find({$or:[{nextServiceDue:{$lte:soon}},{nextServiceDue:null}]}).limit(100));});
+r.get('/due',authorize('Admin','FleetManager'),async (req,res)=>{
+  const soon=new Date(Date.now()+7*864e5);
+  const dueFilter={$or:[{nextServiceDue:{$lte:soon}},{nextServiceDue:null}]};
+  const vehicles=await Vehicle.find(dueFilter).sort({nextServiceDue:1,_id:1}).limit(100);
+  return res.json(vehicles);
+});
 module.exports = r;
