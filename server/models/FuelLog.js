@@ -8,4 +8,7 @@ const FuelLogSchema = new mongoose.Schema({
   odometer: Number,
   note: String
 }, {timestamps:true});
+
+// Supports the vehicle-scoped fuel history query and its stable newest-first pagination.
+FuelLogSchema.index({ vehicle: 1, date: -1, _id: -1 });
 module.exports = mongoose.model('FuelLog', FuelLogSchema);
