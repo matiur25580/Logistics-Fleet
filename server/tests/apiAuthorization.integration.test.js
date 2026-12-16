@@ -39,13 +39,13 @@ describe('logistics API authorization integration', () => {
     expect(jwt.verify).toHaveBeenCalledWith('test-token', 'test-secret', { algorithms: ['HS256'] });
   });
 
-  test('rejects cross-role audit deletion even when request attempts role elevation', async () => {
+  test('does not expose the removed audit deletion endpoint to any role', async () => {
     setAuthenticatedDatabaseUser({ _id: 'user-1', email: 'manager@example.test', role: 'FleetManager' });
     const response = await fetch(baseUrl + '/api/audit/clear?role=Admin', {
       method: 'DELETE',
       headers: { Authorization: 'Bearer test-token', 'Content-Type': 'application/json' },
       body: JSON.stringify({ role: 'Admin' }),
     });
-    expect(response.status).toBe(403);
+    expect(response.status).toBe(404);
   });
 });
