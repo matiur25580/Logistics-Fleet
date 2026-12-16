@@ -342,7 +342,7 @@ All routes below are mounted under `/api` and require a valid bearer token unles
 | Users | `GET /auth/by-role/:role` | Admin and Fleet Manager user lookup |
 | Fleet | `POST /fleet/add`, `GET /fleet/all`, `PUT /fleet/status/:id`, `DELETE /fleet/:id` | Vehicle operations |
 | Trips | `POST /trip/create`, `GET /trip/all`, `PUT /trip/status/:id`, `DELETE /trip/:id` | Trip planning and status |
-| Bookings | `POST /booking/create`, `GET /booking/all`, `GET /booking/invoice/:id`, `PUT /booking/status/:id`, `PUT /booking/billing/:id` | Shipment and invoice workflows |
+| Bookings | `POST /booking/create`, `GET /booking/all`, `GET /booking/all/paginated?page=1&limit=25`, `GET /booking/invoice/:id`, `PUT /booking/status/:id`, `PUT /booking/billing/:id` | Shipment and invoice workflows; bounded booking history pagination (max 100 per page) |
 | Warehouses | `POST /warehouse/add`, `GET /warehouse/all`, `PUT /warehouse/stock/:id` | Warehouse capacity and stock |
 | Forecast | `GET /forecast/demand?days=14` | Seven-day booking demand forecast |
 | Audit | `GET /audit/` | Admin read-only audit history (latest records) |
@@ -350,7 +350,7 @@ All routes below are mounted under `/api` and require a valid bearer token unles
 | Maintenance | `POST /maintenance/fuel`, `GET /maintenance/fuel/:vehicleId`, `GET /maintenance/fuel/:vehicleId/history?page=1&limit=25`, `PUT /maintenance/service/:vehicleId`, `GET /maintenance/due` | Fuel history (legacy list + paginated endpoint), odometer and service records |
 | Documents | `GET /documents/expiring/list?days=30`, `PUT /documents/:id` | Vehicle document expiry records |
 
-The Socket.IO server shares the backend origin. Drivers authenticate with a JWT in the socket handshake and can publish validated latitude/longitude updates for their assigned vehicle. Admin and Fleet Manager roles join the fleet-operations room to receive location events.
+The paginated booking endpoint returns `items` plus `pagination` metadata (`page`, `limit`, `totalItems`, `totalPages`, `hasPreviousPage`, `hasNextPage`) and sorts newest-first with `_id` as a deterministic tie-breaker. The legacy `GET /booking/all` array response remains available for existing clients. Client results remain restricted to the authenticated client's email.\n\nThe Socket.IO server shares the backend origin. Drivers authenticate with a JWT in the socket handshake and can publish validated latitude/longitude updates for their assigned vehicle. Admin and Fleet Manager roles join the fleet-operations room to receive location events.
 
 ## Tests and continuous integration
 
