@@ -9,4 +9,7 @@ const v=new mongoose.Schema({
 },{timestamps:true});
 
 v.add({ insuranceExpiry: Date, fitnessExpiry: Date, permitExpiry: Date, pollutionExpiry: Date, odometer: {type:Number, default:0}, nextServiceDue: Date });
+
+// Supports the maintenance due query's due-date ordering and stable tie-breaker.
+v.index({ nextServiceDue: 1, _id: 1 });
 module.exports=mongoose.model('Vehicle',v);
