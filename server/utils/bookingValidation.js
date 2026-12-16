@@ -37,4 +37,28 @@ function escapeHtml(value) {
   })[character]);
 }
 
-module.exports = { normalizeBookingInput, isBookingStatus, isPaymentStatus, parseNonNegativeAmount, escapeHtml };
+function buildBookingStatusEmail(status, booking) {
+  if (!booking || !['Approved', 'Rejected', 'Delivered'].includes(status)) return null;
+  const invoiceNo = escapeHtml(booking.invoiceNo || '');
+  const clientName = escapeHtml(booking.clientName || 'Customer');
+  const from = escapeHtml(booking.from || '');
+  const to = escapeHtml(booking.to || '');
+  const subject = status === 'Delivered'
+    ? 'Shipment Delivered - ' + (booking.invoiceNo || '')
+    : status === 'Approved'
+      ? 'Booking Approved - ' + (booking.invoiceNo || '')
+      : 'Booking Update - ' + (booking.invoiceNo || '');
+  const message = status === 'Delivered'
+    ? 'Your shipment <b>' + invoiceNo + '</b> (' + from + ' to ' + to + ') has been <b>delivered</b>.'
+    : status === 'Approved'
+      ? 'Your booking <b>' + invoiceNo + '</b> (' + from + ' to ' + to + ') has been <b>approved</b>. We will schedule your shipment soon.'
+      : 'Your booking <b>' + invoiceNo + '</b> (' + from + ' to ' + to + ') could not be accepted at this time. Please contact support.';
+  const closing = status === 'Delivered' ? 'Thank you for choosing FleetCommand.' : '';
+  return {
+    subject,
+    html: '<h2>FleetCommand</h2><p>Hi ' + clientName + ',</p><p>' + message + '</p>' +
+      (closing ? '<p>' + closing + '</p>' : ''),
+  };
+}
+
+module.exports = { normalizeBookingInput, isBookingStatus, isPaymentStatus, parseNonNegativeAmount, escapeHtml, buildBookingStatusEmail };
