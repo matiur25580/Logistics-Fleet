@@ -1,4 +1,4 @@
-const { buildDocumentExpiryUpdate } = require('../utils/documentPolicy');
+const { buildDocumentExpiryUpdate, normalizeExpiryWindowDays } = require('../utils/documentPolicy');
 
 describe('vehicle document expiry update policy', () => {
   test('accepts only supported expiry fields and converts values to dates', () => {
@@ -26,5 +26,18 @@ describe('vehicle document expiry update policy', () => {
 
   test('rejects requests without supported expiry fields', () => {
     expect(buildDocumentExpiryUpdate({ status: 'Active' }).error).toMatch(/No supported/);
+  });
+});
+
+
+describe('vehicle document expiry query window', () => {
+  test('defaults to a 30-day window and accepts whole days up to 90', () => {
+    expect(normalizeExpiryWindowDays(undefined)).toEqual({ days: 30 });
+    expect(normalizeExpiryWindowDays('1')).toEqual({ days: 1 });
+    expect(normalizeExpiryWindowDays('90')).toEqual({ days: 90 });
+  });
+
+  test.each(['0', '-1', '91', '12days', '1.5', 'Infinity'])('rejects invalid days value %s', (value) => {
+    expect(normalizeExpiryWindowDays(value).error).toMatch(/whole number between 1 and 90/);
   });
 });

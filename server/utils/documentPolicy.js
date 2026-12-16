@@ -5,6 +5,14 @@ const DOCUMENT_EXPIRY_FIELDS = [
   'pollutionExpiry',
 ];
 
+function normalizeExpiryWindowDays(value) {
+  if (value === undefined || value === null || value === '') return { days: 30 };
+  if (typeof value !== 'string' || !/^\d+$/.test(value)) return { error: 'days must be a whole number between 1 and 90' };
+  const days = Number(value);
+  if (!Number.isSafeInteger(days) || days < 1 || days > 90) return { error: 'days must be a whole number between 1 and 90' };
+  return { days };
+}
+
 function buildDocumentExpiryUpdate(body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
     return { error: 'A document expiry object is required' };
@@ -33,4 +41,4 @@ function buildDocumentExpiryUpdate(body) {
   return { update };
 }
 
-module.exports = { buildDocumentExpiryUpdate };
+module.exports = { buildDocumentExpiryUpdate, normalizeExpiryWindowDays };
