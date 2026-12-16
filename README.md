@@ -5,10 +5,10 @@
 
 **A role-based logistics operations platform for shipment bookings, fleet execution, warehouse capacity, finance, and live vehicle visibility.**
 
-![CI](https://github.com/matiur25580/Enterprise-AI-Powered-Logistics-Fleet-Supply-Chain-Command-Center/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/matiur25580/Logistics-Fleet/actions/workflows/ci.yml/badge.svg)
 ![React](https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-8-646cff?logo=vite&logoColor=white)
-![Node.js](https://img.shields.io/badge/Node.js-20+-339933?logo=nodedotjs&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-22%2B-339933?logo=nodedotjs&logoColor=white)
 ![Express](https://img.shields.io/badge/Express-5-555?logo=express&logoColor=white)
 ![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose-47a248?logo=mongodb&logoColor=white)
 ![Socket.IO](https://img.shields.io/badge/Realtime-Socket.IO-010101?logo=socketdotio&logoColor=white)
@@ -16,6 +16,84 @@
 [**Open FleetCommand**](https://enterprise-ai-powered-logistics-fle-lac.vercel.app/) · [**Backend health**](https://enterprise-ai-powered-logistics-fleet.onrender.com/api/health) · [**CI workflow**](.github/workflows/ci.yml)
 
 </div>
+
+---
+
+## Product dashboard gallery
+
+The following 12 **illustrative dashboard concepts** are presented in one vertical column for a clear, full-width review. They use synthetic sample values and are visual portfolio concepts—not screenshots of live operational data or proof that every depicted module is implemented in the application.
+
+### 01. Fleet Operations Overview
+
+Fleet availability, vehicle health, active trips and utilization.
+
+![Fleet Operations Overview dashboard preview](docs/readme-dashboard-gallery/dashboard-01.svg)
+
+### 02. Trip Dispatch & Tracking
+
+Dispatch queues, trip progress, route status and delivery milestones.
+
+![Trip Dispatch & Tracking dashboard preview](docs/readme-dashboard-gallery/dashboard-02.svg)
+
+### 03. Driver Management
+
+Driver roster, assignment readiness, credentials and duty status.
+
+![Driver Management dashboard preview](docs/readme-dashboard-gallery/dashboard-03.svg)
+
+### 04. Vehicle Health & Maintenance
+
+Preventive maintenance, inspections, repair backlog and vehicle readiness.
+
+![Vehicle Health & Maintenance dashboard preview](docs/readme-dashboard-gallery/dashboard-04.svg)
+
+### 05. Warehouse Operations
+
+Warehouse capacity, inbound/outbound movement, inventory and fulfilment.
+
+![Warehouse Operations dashboard preview](docs/readme-dashboard-gallery/dashboard-05.svg)
+
+### 06. Shipment & Order Visibility
+
+Shipment stages, order exceptions, proof of delivery and delivery performance.
+
+![Shipment & Order Visibility dashboard preview](docs/readme-dashboard-gallery/dashboard-06.svg)
+
+### 07. Route & Network Analytics
+
+Route efficiency, distance trends, congestion exposure and network coverage.
+
+![Route & Network Analytics dashboard preview](docs/readme-dashboard-gallery/dashboard-07.svg)
+
+### 08. Fuel & Expense Management
+
+Fuel usage, trip costs, expense review and fleet operating budgets.
+
+![Fuel & Expense Management dashboard preview](docs/readme-dashboard-gallery/dashboard-08.svg)
+
+### 09. Supplier & Procurement
+
+Supplier performance, purchase requests, replenishment and vendor status.
+
+![Supplier & Procurement dashboard preview](docs/readme-dashboard-gallery/dashboard-09.svg)
+
+### 10. Safety & Compliance
+
+Document expiries, safety incidents, compliance checks and corrective actions.
+
+![Safety & Compliance dashboard preview](docs/readme-dashboard-gallery/dashboard-10.svg)
+
+### 11. Customer Delivery Experience
+
+Delivery commitments, customer feedback, failed attempts and service quality.
+
+![Customer Delivery Experience dashboard preview](docs/readme-dashboard-gallery/dashboard-11.svg)
+
+### 12. Supply Chain Performance
+
+End-to-end fulfilment, warehouse throughput, cost and service-level trends.
+
+![Supply Chain Performance dashboard preview](docs/readme-dashboard-gallery/dashboard-12.svg)
 
 ---
 
@@ -177,8 +255,8 @@ The HTTP API and Socket.IO share one Node HTTP server. MongoDB is used for persi
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/matiur25580/Enterprise-AI-Powered-Logistics-Fleet-Supply-Chain-Command-Center.git
-cd Enterprise-AI-Powered-Logistics-Fleet-Supply-Chain-Command-Center
+git clone https://github.com/matiur25580/Logistics-Fleet.git
+cd Logistics-Fleet
 ```
 
 ### 2. Install dependencies
@@ -267,9 +345,9 @@ All routes below are mounted under `/api` and require a valid bearer token unles
 | Bookings | `POST /booking/create`, `GET /booking/all`, `GET /booking/invoice/:id`, `PUT /booking/status/:id`, `PUT /booking/billing/:id` | Shipment and invoice workflows |
 | Warehouses | `POST /warehouse/add`, `GET /warehouse/all`, `PUT /warehouse/stock/:id` | Warehouse capacity and stock |
 | Forecast | `GET /forecast/demand?days=14` | Seven-day booking demand forecast |
-| Audit | `GET /audit/`, `DELETE /audit/clear` | Admin audit log |
+| Audit | `GET /audit/` | Admin read-only audit history (latest records) |
 | Notifications | `GET /notifications/my`, `PUT /notifications/read-all`, `PUT /notifications/:id/read`, `POST /notifications/` | In-app notifications |
-| Maintenance | `POST /maintenance/fuel`, `GET /maintenance/fuel/:vehicleId`, `PUT /maintenance/service/:vehicleId`, `GET /maintenance/due` | Fuel and service records |
+| Maintenance | `POST /maintenance/fuel`, `GET /maintenance/fuel/:vehicleId`, `GET /maintenance/fuel/:vehicleId/history?page=1&limit=25`, `PUT /maintenance/service/:vehicleId`, `GET /maintenance/due` | Fuel history (legacy list + paginated endpoint), odometer and service records |
 | Documents | `GET /documents/expiring/list?days=30`, `PUT /documents/:id` | Vehicle document expiry records |
 
 The Socket.IO server shares the backend origin. Drivers authenticate with a JWT in the socket handshake and can publish validated latitude/longitude updates for their assigned vehicle. Admin and Fleet Manager roles join the fleet-operations room to receive location events.
@@ -283,11 +361,9 @@ cd server
 npm test
 ```
 
-The current Jest suite contains 11 unit tests:
-- Five tests for forecast output length, empty input, rising trend, non-negative predictions, and custom forecast horizon.
-- Six tests for the password policy, including valid input, length, uppercase, lowercase, numeric, and non-string cases.
+The Jest suite includes focused policy and integration coverage for authentication, authorization boundaries, booking and billing lifecycle rules, trip scheduling and status transitions, vehicle and warehouse concurrency policies, fuel-log transactions and pagination, document validation, notifications, CORS, server startup, and forecasting. Run `npm test` to execute the current suite; the test count is intentionally not hard-coded here so this documentation does not become stale as tests evolve.
 
-The GitHub Actions workflow runs on pushes and pull requests targeting `main`. It installs dependencies and runs the backend Jest suite, then installs frontend dependencies and runs the Vite production build. The workflow does not deploy the application or run database-backed integration tests.
+The GitHub Actions workflow runs on pushes and pull requests targeting `main`. It uses Node.js 24.9.0, installs backend dependencies with `npm ci`, runs the Jest suite, then installs frontend dependencies with `npm ci` and runs the Vite production build. CI does not deploy the application. Some tests use controlled mocks; passing CI is not a substitute for validating external services or a production MongoDB environment.
 
 Build the frontend locally:
 
@@ -320,17 +396,13 @@ The live URLs are included as project links, but CI only verifies tests and a fr
 - Backend APIs use JWT bearer authentication and role-based authorization.
 - Passwords are hashed with bcrypt; the shared password policy checks for length, uppercase, lowercase, and numeric characters.
 - Auth endpoints use a rate limiter (60 requests per 15-minute window).
-- Helmet security headers are enabled. Review the current CORS configuration before exposing the API to untrusted browser origins; the server currently enables broad CORS rather than an explicit origin allowlist.
+- Helmet security headers are enabled. Configure `CORS_ORIGINS` with the exact trusted frontend origins; requests from unlisted browser origins are rejected. Keep the allowlist narrow in production.
 - Socket.IO validates the JWT handshake and restricts the fleet-location subscriber room to Admin and Fleet Manager roles.
 - Driver coordinates are range-checked and associated with the vehicle assigned to that driver.
 - Do not use real customer, driver, or shipment data in public screenshots or demonstrations.
 - Store JWT and Mailjet secrets only in environment configuration; rotate any credential that has ever been committed or exposed.
 
 This is a portfolio project, not a certified logistics, accounting, or fleet-safety system. Validate authorization boundaries, operational processes, data retention, and deployment configuration before using it with real business data.
-
-## Screenshots and product walkthrough
-
-The repository currently describes its dashboards and workflows in code and documentation, but this README does not embed unverified screenshots. Add captures only from the running application using synthetic accounts and data, and remove all personal details, tokens, OTPs, and secrets before committing them.
 
 ## Author
 
@@ -340,79 +412,3 @@ The repository currently describes its dashboards and workflows in code and docu
 - Portfolio: [developer-portfolio-client.vercel.app](https://developer-portfolio-client.vercel.app)
 
 ---
-
-## Dashboard Gallery
-
-Explore 12 illustrative logistics workspaces for fleet operations, dispatch, drivers, vehicle maintenance, warehouses, shipments, routing, fuel costs, procurement, safety, customer delivery and supply-chain performance. All values are sample data; these concepts are not live fleet screenshots or actual shipment records.
-
-### 01. Fleet Operations Overview
-
-Fleet availability, vehicle health, active trips and utilization.
-
-![Fleet Operations Overview dashboard preview](docs/readme-dashboard-gallery/dashboard-01.svg)
-
-### 02. Trip Dispatch & Tracking
-
-Dispatch queues, trip progress, route status and delivery milestones.
-
-![Trip Dispatch & Tracking dashboard preview](docs/readme-dashboard-gallery/dashboard-02.svg)
-
-### 03. Driver Management
-
-Driver roster, assignment readiness, credentials and duty status.
-
-![Driver Management dashboard preview](docs/readme-dashboard-gallery/dashboard-03.svg)
-
-### 04. Vehicle Health & Maintenance
-
-Preventive maintenance, inspections, repair backlog and vehicle readiness.
-
-![Vehicle Health & Maintenance dashboard preview](docs/readme-dashboard-gallery/dashboard-04.svg)
-
-### 05. Warehouse Operations
-
-Warehouse capacity, inbound/outbound movement, inventory and fulfilment.
-
-![Warehouse Operations dashboard preview](docs/readme-dashboard-gallery/dashboard-05.svg)
-
-### 06. Shipment & Order Visibility
-
-Shipment stages, order exceptions, proof of delivery and delivery performance.
-
-![Shipment & Order Visibility dashboard preview](docs/readme-dashboard-gallery/dashboard-06.svg)
-
-### 07. Route & Network Analytics
-
-Route efficiency, distance trends, congestion exposure and network coverage.
-
-![Route & Network Analytics dashboard preview](docs/readme-dashboard-gallery/dashboard-07.svg)
-
-### 08. Fuel & Expense Management
-
-Fuel usage, trip costs, expense review and fleet operating budgets.
-
-![Fuel & Expense Management dashboard preview](docs/readme-dashboard-gallery/dashboard-08.svg)
-
-### 09. Supplier & Procurement
-
-Supplier performance, purchase requests, replenishment and vendor status.
-
-![Supplier & Procurement dashboard preview](docs/readme-dashboard-gallery/dashboard-09.svg)
-
-### 10. Safety & Compliance
-
-Document expiries, safety incidents, compliance checks and corrective actions.
-
-![Safety & Compliance dashboard preview](docs/readme-dashboard-gallery/dashboard-10.svg)
-
-### 11. Customer Delivery Experience
-
-Delivery commitments, customer feedback, failed attempts and service quality.
-
-![Customer Delivery Experience dashboard preview](docs/readme-dashboard-gallery/dashboard-11.svg)
-
-### 12. Supply Chain Performance
-
-End-to-end fulfilment, warehouse throughput, cost and service-level trends.
-
-![Supply Chain Performance dashboard preview](docs/readme-dashboard-gallery/dashboard-12.svg)
