@@ -41,7 +41,8 @@ r.get('/invoice/:id',authorize('Admin','FleetManager','Accountant','Client'),asy
     const invoice=buildBookingInvoiceDetails(booking);
     const doc=new PDFDocument();
     res.setHeader('Content-Type','application/pdf');
-    res.setHeader('Content-Disposition',`attachment; filename=${invoice.invoiceNo}.pdf`);
+    const safeInvoiceFileName=invoice.invoiceNo.replace(/[^A-Za-z0-9_-]/g,'')||'INVOICE';
+    res.setHeader('Content-Disposition',`attachment; filename=${safeInvoiceFileName}.pdf`);
     doc.on('error',()=>{if(!res.headersSent)res.status(500).end();else res.destroy();});
     doc.pipe(res);
     doc.fontSize(20).text('Logistics Invoice',100,100);
