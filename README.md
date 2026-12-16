@@ -352,6 +352,8 @@ All routes below are mounted under `/api` and require a valid bearer token unles
 
 The paginated booking endpoint returns `items` plus `pagination` metadata (`page`, `limit`, `totalItems`, `totalPages`, `hasPreviousPage`, `hasNextPage`) and sorts newest-first with `_id` as a deterministic tie-breaker. The legacy `GET /booking/all` array response remains available for existing clients. Client results remain restricted to the authenticated client's email.
 
+The PDF invoice endpoint uses the booking's persisted creation date and includes the invoice amount, booking status, and payment status (Paid, Unpaid, or Partial). These are the application's recorded billing fields; they do not represent a payment-gateway settlement or accounting ledger.
+
 The Socket.IO server shares the backend origin. Drivers authenticate with a JWT in the socket handshake and can publish validated latitude/longitude updates for their assigned vehicle. Admin and Fleet Manager roles join the fleet-operations room to receive location events.
 
 ## Tests and continuous integration
