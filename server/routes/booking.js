@@ -1,5 +1,6 @@
 const express=require('express');
-const mongoose=require('mongoose');const PDFDocument=require('pdfkit');const Booking=require('../models/Booking');const r=express.Router();
+const mongoose=require('mongoose');const PDFDocument=require('pdfkit');
+const {createInvoiceNumber}=require('../utils/invoiceNumber');const Booking=require('../models/Booking');const r=express.Router();
 const {authorize}=require('../middleware/auth');
 const Trip=require('../models/Trip');
 const {sendMail}=require('../utils/mailer');
@@ -13,7 +14,7 @@ r.post('/create',authorize('Client','Admin','FleetManager'),async(req,res)=>{try
     input.email=req.user.email;
     input.clientName=req.user.fullName;
   }
-  const invoiceNo='INV'+Date.now();
+  const invoiceNo=createInvoiceNumber();
   const b=await Booking.create({...input,invoiceNo});
   if(input.email){sendMail(input.email,'Booking Received - '+b.invoiceNo,
       '<h2>FleetCommand</h2><p>Hi '+escapeHtml(b.clientName||'Customer')+',</p><p>Your shipment booking has been received.</p><p><b>Invoice:</b> '+b.invoiceNo+'<br><b>Route:</b> '+escapeHtml(b.from)+' to '+escapeHtml(b.to)+'<br><b>Goods:</b> '+escapeHtml(b.goods||'-')+' | <b>Weight:</b> '+escapeHtml(b.weight||'-')+'</p><p>You will be notified on delivery.</p>').catch(function(){});}
