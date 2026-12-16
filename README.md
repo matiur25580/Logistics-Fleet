@@ -169,7 +169,7 @@ The HTTP API and Socket.IO share one Node HTTP server. MongoDB is used for persi
 
 ### Prerequisites
 
-- Node.js 20 or later (CI currently uses Node.js 20).
+- Node.js 22 or later (CI uses Node.js 24.9.0).
 - npm.
 - A MongoDB database/connection string.
 - Mailjet API credentials and a verified sender address for OTP and transactional email.
