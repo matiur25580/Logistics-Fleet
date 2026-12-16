@@ -5,6 +5,7 @@ const Trip=require('../models/Trip');
 const {sendMail}=require('../utils/mailer');
 const {normalizeBookingInput,isBookingStatus,isPaymentStatus,parseNonNegativeAmount,escapeHtml,buildBookingStatusEmail}=require('../utils/bookingValidation');
 const {canTransitionBookingStatus,buildBookingStatusUpdateFilter}=require('../utils/bookingStatusPolicy');
+const {buildBookingInvoiceDetails}=require('../utils/bookingInvoice');
 r.post('/create',authorize('Client','Admin','FleetManager'),async(req,res)=>{try{
   const input=normalizeBookingInput(req.body);
   if(!input)return res.status(400).json({message:'Provide a valid client name, email, origin, and destination.'});
@@ -32,10 +33,31 @@ r.get('/all/paginated',authorize('Admin','FleetManager','Accountant','Client'),a
 }catch(e){return res.status(500).json({message:'Unable to retrieve booking history'});}});
 r.get('/all',authorize('Admin','FleetManager','Accountant','Client'),async(req,res)=>{const filter=req.user.role==='Client'?{email:req.user.email}:{};res.json(await Booking.find(filter).sort({createdAt:-1}));});
 r.get('/invoice/:id',authorize('Admin','FleetManager','Accountant','Client'),async(req,res)=>{
-  const b=await Booking.findById(req.params.id);if(!b)return res.status(404).send('Not found');
-  if(req.user.role==='Client'&&b.email!==req.user.email)return res.status(403).json({message:'You can only access your own invoices'});
-  const doc=new PDFDocument();res.setHeader('Content-Type','application/pdf');res.setHeader('Content-Disposition',`attachment; filename=${b.invoiceNo}.pdf`);
-  doc.pipe(res);doc.fontSize(20).text('Logistics Invoice',100,100);doc.fontSize(12).text(`Invoice No: ${b.invoiceNo}`,100,140);doc.text(`Client: ${b.clientName}`,100,160);doc.text(`From: ${b.from} To: ${b.to}`,100,180);doc.text(`Goods: ${b.goods} Weight: ${b.weight}`,100,200);doc.text(`Status: ${b.status}`,100,220);doc.text(`Date: ${new Date().toLocaleDateString('en-GB')}`,100,240);doc.end();
+  try {
+    if(!mongoose.isValidObjectId(req.params.id))return res.status(400).json({message:'Invalid booking identifier'});
+    const booking=await Booking.findById(req.params.id);
+    if(!booking)return res.status(404).json({message:'Booking not found'});
+    if(req.user.role==='Client'&&booking.email!==req.user.email)return res.status(403).json({message:'You can only access your own invoices'});
+    const invoice=buildBookingInvoiceDetails(booking);
+    const doc=new PDFDocument();
+    res.setHeader('Content-Type','application/pdf');
+    const safeInvoiceFileName=invoice.invoiceNo.replace(/[^A-Za-z0-9_-]/g,'')||'INVOICE';
+    res.setHeader('Content-Disposition',`attachment; filename=${safeInvoiceFileName}.pdf`);
+    doc.on('error',()=>{if(!res.headersSent)res.status(500).end();else res.destroy();});
+    doc.pipe(res);
+    doc.fontSize(20).text('Logistics Invoice',100,100);
+    doc.fontSize(12).text(`Invoice No: ${invoice.invoiceNo}`,100,140);
+    doc.text(`Invoice Date: ${invoice.invoiceDate}`,100,160);
+    doc.text(`Client: ${invoice.clientName}`,100,180);
+    doc.text(`From: ${invoice.from} To: ${invoice.to}`,100,200);
+    doc.text(`Goods: ${invoice.goods} Weight: ${invoice.weight}`,100,220);
+    doc.text(`Booking Status: ${invoice.bookingStatus}`,100,240);
+    doc.text(`Invoice Amount: ${invoice.amount}`,100,260);
+    doc.text(`Payment Status: ${invoice.paymentStatus}`,100,280);
+    doc.end();
+  } catch(error) {
+    return res.status(500).json({message:'Unable to generate invoice'});
+  }
 });
 r.put('/status/:id',authorize('Admin','FleetManager','Driver'),async(req,res)=>{try{
     if(!mongoose.isValidObjectId(req.params.id))return res.status(400).json({message:'Invalid booking identifier'});
