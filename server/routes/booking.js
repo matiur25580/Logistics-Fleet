@@ -2,7 +2,7 @@ const express=require('express');const PDFDocument=require('pdfkit');const Booki
 const {authorize}=require('../middleware/auth');
 const Trip=require('../models/Trip');
 const {sendMail}=require('../utils/mailer');
-const {normalizeBookingInput,isBookingStatus,isPaymentStatus,parseNonNegativeAmount,escapeHtml}=require('../utils/bookingValidation');
+const {normalizeBookingInput,isBookingStatus,isPaymentStatus,parseNonNegativeAmount,escapeHtml,buildBookingStatusEmail}=require('../utils/bookingValidation');
 r.post('/create',authorize('Client','Admin','FleetManager'),async(req,res)=>{try{
   const input=normalizeBookingInput(req.body);
   if(!input)return res.status(400).json({message:'Provide a valid client name, email, origin, and destination.'});
@@ -32,10 +32,10 @@ r.put('/status/:id',authorize('Admin','FleetManager','Driver'),async(req,res)=>{
     if(!isBookingStatus(req.body.status))return res.status(400).json({message:'Invalid booking status'});
     const b=await Booking.findByIdAndUpdate(req.params.id,{status:req.body.status},{new:true,runValidators:true});
     if(!b)return res.status(404).json({message:'Booking not found'});
-    if(b&&req.body.status==='Delivered'&&b.email){sendMail(b.email,'Shipment Delivered - '+b.invoiceNo,
-      '<h2>FleetCommand</h2><p>Hi '+escapeHtml(b.clientName||'Customer')+',</p><p>Your shipment <b>'+b.invoiceNo+'</b> ('+escapeHtml(b.from)+' to '+escapeHtml(b.to)+') has been <b>delivered</b>.</p><p>Thank you for choosing FleetCommand.</p>').catch(function(){});}
-    if(b&&req.body.status==='Approved'&&b.email){sendMail(b.email,'Booking Approved - '+b.invoiceNo,'<h2>FleetCommand</h2><p>Hi '+escapeHtml(b.clientName||'Customer')+',</p><p>Your booking <b>'+b.invoiceNo+'</b> ('+b.from+' to '+b.to+') has been <b>approved</b>. We will schedule your shipment soon.</p>').catch(function(){});}
-    if(b&&req.body.status==='Rejected'&&b.email){sendMail(b.email,'Booking Update - '+b.invoiceNo,'<h2>FleetCommand</h2><p>Hi '+escapeHtml(b.clientName||'Customer')+',</p><p>Your booking <b>'+b.invoiceNo+'</b> ('+b.from+' to '+b.to+') could not be accepted at this time. Please contact support.</p>').catch(function(){});}
+    if(b&&b.email){
+      const notification=buildBookingStatusEmail(req.body.status,b);
+      if(notification)sendMail(b.email,notification.subject,notification.html).catch(function(){});
+    }
     res.json({message:'Booking status updated successfully',success:true});}catch(e){res.status(500).json({message:e.message});}});
 
 r.put('/billing/:id',authorize('Admin','Accountant'),async(req,res)=>{try{const u={};if(req.body.amount!==undefined&&req.body.amount!==''){const amount=parseNonNegativeAmount(req.body.amount);if(amount===null)return res.status(400).json({message:'Amount must be a non-negative number'});u.amount=amount;}if(req.body.paymentStatus!==undefined){if(!isPaymentStatus(req.body.paymentStatus))return res.status(400).json({message:'Invalid payment status'});u.paymentStatus=req.body.paymentStatus;}if(!Object.keys(u).length)return res.status(400).json({message:'Provide an amount or payment status to update'});const b=await Booking.findByIdAndUpdate(req.params.id,u,{new:true,runValidators:true});if(!b)return res.status(404).json({message:'Booking not found'});res.json({message:'Billing updated',success:true,booking:b})}catch(e){res.status(500).json({message:e.message})}});
